@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>DApp Storage (NFT.Storage)</title>
+  <script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/nft.storage/dist/bundle.esm.min.js" type="module"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f9f9f9; }
+    h2 { color: #333; }
+    .box { margin: 10px 0; padding: 15px; border: 1px solid #ddd; border-radius: 8px; background: #fff; }
+    button { padding: 8px 15px; margin-top: 10px; cursor: pointer; border: none; border-radius: 5px; background: #4CAF50; color: white; }
+    button:hover { background: #45a049; }
+    input[type="file"], select { margin: 10px 0; }
+    .file-item { margin: 5px 0; padding: 10px; border: 1px solid #eee; border-radius: 5px; background: #fafafa; }
+  </style>
+</head>
+<body>
+  <h2>🌐 Decentralized File Storage (NFT.Storage + Blockchain)</h2>
+
+  <!-- Connect Wallet -->
+  <div class="box">
+    <button onclick="connectWallet()">🔗 Connect MetaMask</button>
+    <p id="wallet">Not connected</p>
+  </div>
+
+  <!-- Upload -->
+  <div class="box">
+    <h3>Upload File</h3>
+    <input type="file" id="fileInput" />
+    <select id="fileType">
+      <option value="public">Public</option>
+      <option value="private">Private</option>
+    </select>
+    <button onclick="uploadFile()">⬆️ Upload</button>
+    <p id="uploadStatus"></p>
+  </div>
+
+  <!-- My Files -->
+  <div class="box">
+    <h3>My Files</h3>
+    <button onclick="loadMyFiles()">🔄 Refresh</button>
+    <div id="myFiles"></div>
+  </div>
+
+  <!-- Public Files -->
+  <div class="box">
+    <h3>Public Files</h3>
+    <button onclick="loadPublicFiles()">🔄 Refresh</button>
+    <div id="publicFiles"></div>
+  </div>
+
+  <script type="module">
+    import { NFTStorage } from "https://cdn.jsdelivr.net/npm/nft.storage/dist/bundle.esm.min.js";
+
+    // 🚀 Your NFT.Storage API Key
+    const NFT_API_KEY = "594b9a30.2ba626da03a34f77916a151d512888ff";
+    const client = new NFTStorage({ token: NFT_API_KEY });
+
+    // Dummy blockchain storage (simulate smart contract)
+    let connectedAccount = null;
+    let blockchainStorage = [];
+
+    // Connect wallet
+    async function connectWallet() {
+      if (window.ethereum) {
+        const accounts = await ethereum.request({ method: "eth_requestAccounts" });
+        connectedAccount = accounts[0];
+        document.getElementById("wallet").innerText = "Connected: " + connectedAccount;
+      } else {
+        alert("Please install MetaMask!");
+      }
+    }
+
+    // Upload File
+    async function uploadFile() {
+      const fileInput = document.getElementById("fileInput");
+      const fileType = document.getElementById("fileType").value;
+      const status = document.getElementById("uploadStatus");
+
+      if (!fileInput.files.length) {
+        alert("Please select a file");
+        return;
+      }
+      if (!connectedAccount) {
+        alert("Please connect wallet");
+        return;
+      }
+
+      status.innerText = "⏳ Uploading...";
+
+      try {
+        const file = fileInput.files[0];
+        const cid = await client.storeBlob(file);
+
+        // Save in "blockchain" memory
+        blockchainStorage.push({
+          owner: connectedAccount,
+          cid: cid,
+          type: fileType,
+          name: file.name
+        });
+
+        status.innerText = "✅ Uploaded! CID: " + cid;
+        console.log("Stored file with cid:", cid);
+      } catch (err) {
+        console.error(err);
+        status.innerText = "❌ Upload failed";
+      }
+    }
+
+    // Load My Files
+    function loadMyFiles() {
+      const myFilesDiv = document.getElementById("myFiles");
+      myFilesDiv.innerHTML = "";
+      blockchainStorage
+        .filter(f => f.owner === connectedAccount)
+        .forEach(f => {
+          const div = document.createElement("div");
+          div.className = "file-item";
+          div.innerHTML = `📄 ${f.name} (${f.type}) 
+            <a href="https://ipfs.io/ipfs/${f.cid}" target="_blank">🔗 View</a>`;
+          myFilesDiv.appendChild(div);
+        });
+    }
+
+    // Load Public Files
+    function loadPublicFiles() {
+      const publicDiv = document.getElementById("publicFiles");
+      publicDiv.innerHTML = "";
+      blockchainStorage
+        .filter(f => f.type === "public")
+        .forEach(f => {
+          const div = document.createElement("div");
+          div.className = "file-item";
+          div.innerHTML = `🌍 ${f.name} 
+            <a href="https://ipfs.io/ipfs/${f.cid}" target="_blank">🔗 View</a>`;
+          publicDiv.appendChild(div);
+        });
+    }
+
+    window.connectWallet = connectWallet;
+    window.uploadFile = uploadFile;
+    window.loadMyFiles = loadMyFiles;
+    window.loadPublicFiles = loadPublicFiles;
+  </script>
+</body>
+</html>
